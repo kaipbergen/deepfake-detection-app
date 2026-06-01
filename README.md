@@ -1,86 +1,40 @@
-# Deepfake Detection App
+# DeepGuard AI – Deepfake Face Detection
 
-A web application that uses machine learning to detect deepfake images with high accuracy.
+A deepfake detection system built with PyTorch and Vision Transformer (ViT-B/16), trained on the Celeb-DF v2 dataset (CVPR 2020).
 
-## Features
+## Results
 
-- 🎯 **High Accuracy**: Achieves 85%+ accuracy in deepfake detection
-- 🌐 **Web Interface**: User-friendly Gradio web interface
-- 📱 **Responsive Design**: Works on desktop and mobile devices
-- 🔍 **Detailed Analysis**: Provides confidence scores and visual analysis
-- ⚡ **Fast Processing**: Quick image analysis using optimized models
+| Epoch | Train Acc | Val Acc | Val Loss |
+|-------|-----------|---------|----------|
+| 1     | 93.1%     | 96.4%   | 0.0908   |
+| 2     | 97.5%     | 98.4%   | 0.0423   |
+| 3     | 98.6%     | 99.3%   | 0.0240   |
 
-## Technology Stack
+**Best Validation Accuracy: 99.3%**
 
-- **Backend**: Python, TensorFlow/Keras
-- **Frontend**: Gradio
-- **Model**: MobileNetV2 with transfer learning
-- **Image Processing**: OpenCV, PIL
+## Dataset
 
-## Installation
+[Celeb-DF v2](https://github.com/yuezunli/celeb-deepfakeforensics) — large-scale challenging deepfake dataset presented at CVPR 2020.
+- Train: 80,824 images (fake + real)
+- Val: 10,104 images
 
-1. Clone the repository:
-```bash
-git clone https://github.com/yourusername/deepfake-detection-app.git
-cd deepfake-detection-app
-```
+## Model Architecture
 
-2. Create a virtual environment:
-```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
+- Base: `vit_base_patch16_224` pretrained on ImageNet (via timm)
+- Partial freezing: only top 3 transformer blocks (9, 10, 11) + head fine-tuned
+- Optimizer: AdamW (lr=1e-4, weight_decay=1e-2)
+- Scheduler: CosineAnnealingLR
 
-3. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+## Tech Stack
 
-4. Download the trained model:
-   - Place your trained model file as `deepfake_final_model.keras` in the root directory
-   - Or train your own model using the provided training scripts
+Python, PyTorch, timm, torchvision, Gradio
 
-## Usage
+## Training
 
-1. Start the application:
-```bash
+pip install torch torchvision timm
+python deepfake_model.py
+
+## Inference
+
+pip install gradio
 python app.py
-```
-
-2. Open your browser and go to:
-```
-http://localhost:7860
-```
-
-3. Upload an image to analyze for deepfake detection
-
-## Training Your Own Model
-
-The repository includes training scripts for creating custom deepfake detection models:
-
-- `deepfake_model.py` - Basic training script
-- `deepfake_model_working.py` - Optimized training script
-- `deepfake_model_final.py` - Final production-ready script
-
-## Model Performance
-
-- **Accuracy**: 85%+ on validation set
-- **Architecture**: MobileNetV2 with custom classifier
-- **Input Size**: 224x224 pixels
-- **Classes**: Real vs Fake images
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Disclaimer
-
-This tool is for educational and research purposes. Always verify important information through multiple sources and use additional verification methods for critical decisions.
-# deepfake-detection-app
