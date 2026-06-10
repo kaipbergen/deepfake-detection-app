@@ -1,40 +1,92 @@
-# DeepGuard AI – Deepfake Face Detection
+# 🛡️ DeepGuard AI – Deepfake Face Detection
 
-A deepfake detection system built with PyTorch and Vision Transformer (ViT-B/16), trained on the Celeb-DF v2 dataset (CVPR 2020).
+A deepfake detection system built with PyTorch and Vision Transformer (ViT-B/16), trained on the Celeb-DF v2 dataset (CVPR 2020), achieving **99.3% validation accuracy**.
 
-## Results
+## 🎯 Project Highlights
+
+- **Vision Transformer (ViT-B/16)** — state-of-the-art architecture for image classification
+- **Celeb-DF v2** — large-scale academic deepfake dataset from CVPR 2020 (80k+ images)
+- **Partial layer freezing** — fine-tuned only top 3 transformer blocks to prevent overfitting
+- **Gradio web interface** — real-time inference with confidence scores
+
+## 📊 Training Results
 
 | Epoch | Train Acc | Val Acc | Val Loss |
 |-------|-----------|---------|----------|
-| 1     | 93.1%     | 96.4%   | 0.0908   |
-| 2     | 97.5%     | 98.4%   | 0.0423   |
-| 3     | 98.6%     | 99.3%   | 0.0240   |
+| 1 | 93.1% | 96.4% | 0.0908 |
+| 2 | 97.5% | 98.4% | 0.0423 |
+| 3 | 98.6% | **99.3%** | 0.0240 |
 
 **Best Validation Accuracy: 99.3%**
 
-## Dataset
+## 🏗️ Model Architecture
 
-[Celeb-DF v2](https://github.com/yuezunli/celeb-deepfakeforensics) — large-scale challenging deepfake dataset presented at CVPR 2020.
-- Train: 80,824 images (fake + real)
-- Val: 10,104 images
+```
+Input Image (224×224)
+       ↓
+ViT-B/16 (pretrained on ImageNet via timm)
+  • Patch size: 16×16
+  • Frozen: blocks 0-8
+  • Fine-tuned: blocks 9, 10, 11 + head
+       ↓
+AdamW optimizer (lr=1e-4, weight_decay=1e-2)
+CosineAnnealingLR scheduler
+       ↓
+Binary classification: REAL / FAKE
+```
 
-## Model Architecture
+## 🔧 Tech Stack
 
-- Base: `vit_base_patch16_224` pretrained on ImageNet (via timm)
-- Partial freezing: only top 3 transformer blocks (9, 10, 11) + head fine-tuned
-- Optimizer: AdamW (lr=1e-4, weight_decay=1e-2)
-- Scheduler: CosineAnnealingLR
+| Component | Technology |
+|-----------|-----------|
+| Framework | PyTorch |
+| Model | ViT-B/16 via timm |
+| Dataset | Celeb-DF v2 (CVPR 2020) |
+| Training | Google Colab (T4 GPU) |
+| Interface | Gradio |
 
-## Tech Stack
+## 🎓 Key Implementation Details
 
-Python, PyTorch, timm, torchvision, Gradio
+### 1️⃣ Partial Layer Freezing
+```python
+# Freeze all layers first
+for name, param in model.named_parameters():
+    param.requires_grad = False
 
-## Training
+# Unfreeze only top 3 transformer blocks + head
+for name, param in model.named_parameters():
+    if any(f"blocks.{i}" in name for i in [9, 10, 11]) or "head" in name:
+        param.requires_grad = True
+```
 
-pip install torch torchvision timm
+### 2️⃣ Why Celeb-DF v2?
+Unlike simple GAN-generated datasets, Celeb-DF v2 contains high-quality deepfakes of real celebrities — making detection significantly harder and more realistic.
+
+### 3️⃣ Training Pipeline
+```python
+# Two-stage training
+Stage 1: Train top layers only (frozen base) — 1 epoch
+Stage 2: Fine-tune top 3 blocks with low LR — 2 epochs
+Optimizer: AdamW with weight decay for regularization
+Scheduler: CosineAnnealingLR for smooth convergence
+```
+
+## 🚀 Quick Start
+
+```bash
+pip install torch torchvision timm gradio
+
+# Train model
 python deepfake_model.py
 
-## Inference
-
-pip install gradio
+# Run inference app
 python app.py
+```
+
+## 📋 Dataset
+
+[Celeb-DF v2](https://github.com/yuezunli/celeb-deepfakeforensics) — presented at CVPR 2020
+
+- **Train:** 80,824 images (fake + real)
+- **Val:** 10,104 images
+- **Source:** High-quality deepfakes of celebrities
