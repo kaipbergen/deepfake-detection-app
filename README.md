@@ -89,4 +89,4 @@ python app.py
 
 - **Train:** 80,824 images (fake + real)
 - **Val:** 10,104 images
-- **Source:** High-quality deepfakes of celebrities
+- **Source:** High-quality deepfakes of celebrities 
