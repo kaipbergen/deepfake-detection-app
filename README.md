@@ -53,9 +53,9 @@ Binary classification: REAL / FAKE
 for name, param in model.named_parameters():
     param.requires_grad = False
 
-# Unfreeze only top 3 transformer blocks + head
+# Unfreeze only top 3 transformer blocks + final norm + head
 for name, param in model.named_parameters():
-    if any(f"blocks.{i}" in name for i in [9, 10, 11]) or "head" in name:
+    if any(f"blocks.{i}" in name for i in [9, 10, 11]) or "head" in name or "norm" in name:
         param.requires_grad = True
 ```
 
@@ -74,14 +74,19 @@ Scheduler: CosineAnnealingLR for smooth convergence
 ## 🚀 Quick Start
 
 ```bash
-pip install torch torchvision timm gradio
+pip install -r requirements.txt
 
-# Train model
-python deepfake_model.py
+# Train model (expects data/Train and data/Val, see Dataset section below)
+python deepfake_model.py --data-dir data --output best_deepguard_vit.pth
 
 # Run inference app
 python app.py
 ```
+
+`app.py` loads weights from `best_deepguard_vit.pth` by default (override with the
+`DEEPGUARD_WEIGHTS` environment variable). If the file isn't present it falls back to a
+randomly-initialized model and prints a warning, so the UI still runs for local development,
+but predictions are meaningless until you train or download real weights.
 
 ## 📋 Dataset
 
@@ -89,4 +94,26 @@ python app.py
 
 - **Train:** 80,824 images (fake + real)
 - **Val:** 10,104 images
-- **Source:** High-quality deepfakes of celebrities 
+- **Source:** High-quality deepfakes of celebrities
+
+`deepfake_model.py` expects an `ImageFolder`-compatible layout:
+
+```
+data/
+  Train/
+    real/*.jpg
+    fake/*.jpg
+  Val/
+    real/*.jpg
+    fake/*.jpg
+```
+
+## ✅ Testing
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests cover the preprocessing pipeline, inference output shape/format, and the layer-freezing
+logic used during training — they don't require a trained checkpoint or GPU.
