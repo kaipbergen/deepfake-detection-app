@@ -9,7 +9,10 @@ transform = build_transform()
 
 
 def classify(image):
-    return predict(model, transform, image, device)
+    try:
+        return predict(model, transform, image, device)
+    except (ValueError, TypeError) as exc:
+        raise gr.Error(str(exc))
 
 
 demo = gr.Interface(

@@ -8,6 +8,7 @@ import warnings
 
 import timm
 import torch
+from PIL import Image
 from torchvision import transforms
 
 # Matches torchvision.datasets.ImageFolder's alphabetical class ordering
@@ -49,7 +50,22 @@ def load_model(weights_path: str = DEFAULT_WEIGHTS_PATH, device: torch.device | 
 
 
 def predict(model: torch.nn.Module, transform: transforms.Compose, image, device: torch.device) -> dict:
-    """Run inference on a single PIL image and return class -> probability."""
+    """Run inference on a single PIL image and return class -> probability.
+
+    Raises ValueError for missing images and TypeError for non-image input,
+    so callers (e.g. app.py) can show a clear message instead of the model
+    crashing on an unexpected tensor shape. Images in modes other than RGB
+    (grayscale, RGBA, palette, ...) are converted to RGB, since the model
+    and Normalize([0.5]*3, [0.5]*3) both require exactly 3 channels.
+    """
+    if image is None:
+        raise ValueError("No image provided")
+    if not isinstance(image, Image.Image):
+        raise TypeError(f"Expected a PIL.Image, got {type(image).__name__}")
+
+    if image.mode != "RGB":
+        image = image.convert("RGB")
+
     img = transform(image).unsqueeze(0).to(device)
     with torch.no_grad():
         logits = model(img)

@@ -44,3 +44,35 @@ def test_predict_returns_normalized_probabilities(dummy_image):
     assert set(result.keys()) == set(CLASS_NAMES)
     assert all(0.0 <= p <= 1.0 for p in result.values())
     assert sum(result.values()) == pytest.approx(1.0, abs=1e-2)
+
+
+@pytest.mark.parametrize("mode", ["L", "RGBA", "P", "CMYK"])
+def test_predict_converts_non_rgb_images(mode):
+    """Grayscale/RGBA/palette/CMYK uploads must not crash the 3-channel model."""
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+    image = Image.new(mode, (100, 100))
+
+    result = predict(model, transform, image, device)
+
+    assert set(result.keys()) == set(CLASS_NAMES)
+    assert sum(result.values()) == pytest.approx(1.0, abs=1e-2)
+
+
+def test_predict_rejects_none_image():
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+
+    with pytest.raises(ValueError, match="No image provided"):
+        predict(model, transform, None, device)
+
+
+def test_predict_rejects_non_image_input():
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+
+    with pytest.raises(TypeError, match="Expected a PIL.Image"):
+        predict(model, transform, "not-an-image", device)
