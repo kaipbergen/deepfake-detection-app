@@ -1,5 +1,43 @@
 # Dev Log
 
+## 2026-11-27
+
+- **Security:** found a real Kaggle API key (`username`/`key`) committed in a
+  saved cell output of `Untitled1.ipynb` (introduced in the very first
+  commit, `7ab4d1d`, so it has been public on GitHub since then). Deleted
+  the notebook from HEAD — its training logic was already superseded by
+  `deepfake_model.py` per the 2026-11-25 entry below, so there was nothing
+  left worth keeping in it. **This does not remove the key from git
+  history** — anyone can still find it in old commits/clones. The key
+  must be rotated on Kaggle (Account → API → Expire API Token) regardless
+  of any repo cleanup; history scrubbing (`git filter-repo` + force-push)
+  is a separate, destructive step left for a deliberate decision, not done
+  here.
+- Fixed a real crash: `inference.predict()` assumed every uploaded image
+  was already 3-channel RGB and fed it straight into
+  `Normalize([0.5]*3, [0.5]*3)`. A grayscale (`L`), `RGBA`, palette (`P`),
+  or `CMYK` upload — all valid things Gradio's image widget can hand back
+  — produced a tensor with the wrong channel count and crashed the model's
+  forward pass. `predict()` now converts non-RGB images to RGB, and raises
+  a clear `ValueError`/`TypeError` for missing/non-image input instead of
+  an opaque shape-mismatch error. `app.py` catches those and surfaces them
+  as a `gr.Error` toast instead of a stack trace. Added parametrized tests
+  for `L`/`RGBA`/`P`/`CMYK` conversion and for the rejected-input cases.
+- Verified with the real test suite this time (previous entry below could
+  only use `py_compile`): built a `python3.12` venv (the Homebrew
+  3.11/3.14 issue described below is specific to those versions) and ran
+  `pytest -v` — all 11 tests pass.
+
+### Ideas for next time
+
+- Rotate the leaked Kaggle key (see above) and decide whether to scrub it
+  from git history.
+- Add a small script to download a pretrained checkpoint (e.g. from GitHub
+  Releases) so `app.py` works out of the box without manual training.
+- Consider a `.gitignore`/pre-commit check (e.g. `detect-secrets` or
+  `gitleaks` in CI) so a credential like this can't be committed silently
+  again.
+
 ## 2026-11-25
 
 - Replaced `deepfake_model.py`: it was a leftover TensorFlow/Keras + Xception
