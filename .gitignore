@@ -1,4 +1,3 @@
-cat > .gitignore << 'EOL'
 # Data directories - ignore everything except sample files
 data/
 !data/sample_real.jpg
@@ -55,6 +54,8 @@ yarn-error.log*
 *.pkl
 *.joblib
 *.model
+*.pt
+*.pth
 
 # Large binary files
 *.dylib
@@ -86,4 +87,3 @@ yarn-error.log*
 # Temporary files
 temp/
 tmp/
-EOL
