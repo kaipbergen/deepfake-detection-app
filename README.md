@@ -88,6 +88,22 @@ python app.py
 randomly-initialized model and prints a warning, so the UI still runs for local development,
 but predictions are meaningless until you train or download real weights.
 
+### Getting weights without training
+
+This repo doesn't publish a pretrained checkpoint yet (no GitHub Release exists). Once one
+does, `scripts/download_weights.py` can fetch it instead of running training yourself:
+
+```bash
+python scripts/download_weights.py \
+    --url https://github.com/<owner>/<repo>/releases/download/<tag>/best_deepguard_vit.pth \
+    --sha256 <expected checksum>
+```
+
+The URL can also be set via the `DEEPGUARD_WEIGHTS_URL` environment variable instead of
+`--url`. The download goes to a temp file first and is only moved into place once any
+`--sha256` check passes, so a failed download never leaves a corrupt `.pth` behind. Pass
+`--force` to overwrite an existing file at the destination.
+
 ## 📋 Dataset
 
 [Celeb-DF v2](https://github.com/yuezunli/celeb-deepfakeforensics) — presented at CVPR 2020
@@ -115,5 +131,11 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests cover the preprocessing pipeline, inference output shape/format, and the layer-freezing
-logic used during training — they don't require a trained checkpoint or GPU.
+Tests cover the preprocessing pipeline, inference output shape/format, the layer-freezing
+logic used during training, and `scripts/download_weights.py` — they don't require a trained
+checkpoint or GPU.
+
+CI (`.github/workflows/`) runs this suite on every push/PR, and separately scans new commits
+for secrets with [gitleaks](https://github.com/gitleaks/gitleaks) (`.gitleaks.toml` adds a
+rule for Kaggle API credentials specifically, after one leaked in this repo's early history —
+see `DEVLOG.md`).

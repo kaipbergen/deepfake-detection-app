@@ -1,5 +1,45 @@
 # Dev Log
 
+## 2026-12-06
+
+- **CI:** added gitleaks secret scanning (`.github/workflows/secrets-scan.yml`,
+  `.gitleaks.toml`), directly motivated by the Kaggle key incident below.
+  Important finding: gitleaks' *default* ruleset does **not** catch that
+  leak shape (verified locally — `gitleaks detect` with defaults finds
+  nothing against the actual historical commit), so a dedicated
+  `kaggle-api-key` rule was added and verified against the real leaked
+  commit (`7ab4d1d`). The workflow only scans newly pushed/PR'd commits
+  (gitleaks-action's default range), so it won't fail CI over the
+  already-known historical leak that's still sitting in git history.
+- **Feature:** added `scripts/download_weights.py` so `app.py` can get a
+  real checkpoint without training — downloads to a temp file, verifies an
+  optional `--sha256`, and only then moves it into place, so a failed or
+  corrupted download never leaves a bad file behind. No URL is hardcoded
+  since no checkpoint is published yet; it requires `--url` or
+  `$DEEPGUARD_WEIGHTS_URL`. 8 new pytest cases (mocked `urlopen`), plus a
+  manual smoke test against a real local `http.server`.
+- **Fix:** `.gitignore` didn't actually ignore `*.pth`/`*.pt` — the exact
+  extension both `deepfake_model.py --output` and the new download script
+  write by default — so training or downloading a checkpoint locally and
+  running `git add .` would stage a multi-hundred-MB binary. Also removed
+  `cat > .gitignore << 'EOL'` / trailing `EOL` lines that had been
+  accidentally committed as literal file content (a leftover from however
+  the file was first generated).
+- Verified all of the above with the real `pytest` suite (not just
+  `py_compile`): built a `python3.12` venv again, `pip install -r
+  requirements-dev.txt`, `pytest -v` — 19/19 pass (11 existing + 8 new).
+
+### Ideas for next time
+
+- Rotate the leaked Kaggle key (still not done — see 2026-11-27 below) and
+  decide whether to scrub it from git history.
+- Once a checkpoint actually exists, publish it as a GitHub Release asset
+  and document the exact `--url`/`--sha256` in the README instead of the
+  placeholder example.
+- `inference.py`/`app.py` still only handle a single image at a time —
+  batch inference (a list of images in one `predict()` call) would avoid
+  reloading/re-running the model per image for anyone scripting against it.
+
 ## 2026-11-27
 
 - **Security:** found a real Kaggle API key (`username`/`key`) committed in a
