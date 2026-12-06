@@ -1,0 +1,20 @@
+title = "DeepGuard AI gitleaks config"
+
+# Extend gitleaks' default ruleset (AWS keys, generic high-entropy secrets,
+# private keys, etc.) rather than replacing it.
+[extend]
+useDefault = true
+
+# Added after a real incident (see DEVLOG.md, 2026-11-27): a Kaggle API
+# credential (kaggle.json's `{"username": ..., "key": ...}` pair) was
+# committed in a saved notebook cell output and sat in git history
+# undetected. Gitleaks' default ruleset does NOT catch this shape (no
+# recognizable prefix, and the 32-char hex key alone doesn't clear the
+# generic-api-key entropy+context heuristics reliably), so a dedicated rule
+# is needed. Verified against the actual historical leak in commit
+# 7ab4d1d (`gitleaks detect --source .` flags Untitled1.ipynb:236).
+[[rules]]
+id = "kaggle-api-key"
+description = "Kaggle API credentials (kaggle.json: username + key)"
+regex = '''username\\?"\s*:\s*\\?"[A-Za-z0-9_-]+\\?"\s*,\s*\\?"key\\?"\s*:\s*\\?"[a-f0-9]{32}\\?"'''
+tags = ["key", "kaggle"]
