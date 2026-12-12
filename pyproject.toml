@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Default rule set (pyflakes + a slice of pycodestyle) plus a couple of
+# low-noise extras; intentionally not enabling line-length-sensitive or
+# highly opinionated rule groups to avoid a repo-wide reformat.
+extend-select = ["I"]

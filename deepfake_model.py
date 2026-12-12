@@ -22,7 +22,7 @@ import os
 
 import timm
 import torch
-import torch.nn as nn
+from torch import nn
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 

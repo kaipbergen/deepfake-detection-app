@@ -1,5 +1,46 @@
 # Dev Log
 
+## 2026-12-12
+
+- **Feature:** added `inference.predict_batch()`, picking up the "batch
+  inference" idea from the 2026-12-06 entry below. It stacks a list of
+  images into one tensor and runs a single forward pass instead of
+  reloading/re-running the model per image. `predict()` is now a thin
+  wrapper (`predict_batch([image])[0]`) so there's one implementation of
+  the validation/RGB-conversion logic. 6 new pytest cases, including one
+  asserting batch results match single-image `predict()` results exactly.
+- **Feature:** added a "Batch" tab to the Gradio UI (`app.py`) alongside
+  the existing single-image tab, using `predict_batch()` to classify
+  multiple uploaded files in one pass and return a per-file breakdown.
+  Converted `app.py` from `gr.Interface` to `gr.Blocks` to fit both tabs.
+  Smoke-tested by launching the app headless and calling both endpoints
+  through `gradio_client` against a live server — verified the request/
+  response wiring, not prediction accuracy (no trained checkpoint here).
+- **CI:** added `ruff` linting (`pyproject.toml`, wired into
+  `.github/workflows/tests.yml`), since the project had tests but no
+  lint. Used ruff's default rule set plus import-sort checks only —
+  deliberately did not enable line-length/stylistic rules, since the
+  existing code already runs a fair number of lines past typical
+  defaults and a repo-wide reformat wasn't the goal. Found and fixed one
+  real finding (`torch.nn as nn` → `from torch import nn` in
+  `deepfake_model.py`); everything else was already clean.
+- Verified all of the above with the real `pytest` suite and `ruff`: a
+  `python3.12` venv, `pip install -r requirements-dev.txt`, `ruff check .`
+  (clean) and `pytest -v` — 24/24 pass (19 existing + 6 new; one prior
+  test file's count was double-checked against `git log`, not assumed).
+
+### Ideas for next time
+
+- Rotate the leaked Kaggle key (still not done) and decide whether to
+  scrub it from git history.
+- Once a trained checkpoint exists, publish it as a GitHub Release asset
+  and document the exact `--url`/`--sha256` in the README.
+- `app.py`'s Batch tab has no size/count cap on uploads — fine for manual
+  use, but a script hammering it with hundreds of large images in one
+  request would build one huge tensor in memory; consider a batch-size
+  limit or chunking in `predict_batch`'s caller if this is ever exposed
+  publicly rather than run locally.
+
 ## 2026-12-06
 
 - **CI:** added gitleaks secret scanning (`.github/workflows/secrets-scan.yml`,

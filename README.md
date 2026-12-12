@@ -150,13 +150,16 @@ data/
 ```bash
 pip install -r requirements-dev.txt
 pytest
+ruff check .
 ```
 
 Tests cover the preprocessing pipeline, inference output shape/format, the layer-freezing
 logic used during training, and `scripts/download_weights.py` — they don't require a trained
-checkpoint or GPU.
+checkpoint or GPU. `ruff` (configured in `pyproject.toml`) lints for real errors (undefined
+names, unused imports, etc.) without enforcing line-length or stylistic reformatting of the
+existing code.
 
-CI (`.github/workflows/`) runs this suite on every push/PR, and separately scans new commits
-for secrets with [gitleaks](https://github.com/gitleaks/gitleaks) (`.gitleaks.toml` adds a
-rule for Kaggle API credentials specifically, after one leaked in this repo's early history —
-see `DEVLOG.md`).
+CI (`.github/workflows/`) runs the test suite and lint on every push/PR, and separately scans
+new commits for secrets with [gitleaks](https://github.com/gitleaks/gitleaks) (`.gitleaks.toml`
+adds a rule for Kaggle API credentials specifically, after one leaked in this repo's early
+history — see `DEVLOG.md`).
