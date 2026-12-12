@@ -88,6 +88,10 @@ python app.py
 randomly-initialized model and prints a warning, so the UI still runs for local development,
 but predictions are meaningless until you train or download real weights.
 
+The UI has two tabs: **Single image** for one-off classification, and **Batch** to upload
+several images at once and classify them all in a single forward pass (see
+`inference.predict_batch`), returning a per-file breakdown.
+
 ### Scripting against the model directly
 
 `app.py` only exposes single-image inference through the Gradio UI, but `inference.py` can be
