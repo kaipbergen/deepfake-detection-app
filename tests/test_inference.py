@@ -4,7 +4,7 @@ import pytest
 import torch
 from PIL import Image
 
-from inference import CLASS_NAMES, build_transform, load_model, predict
+from inference import CLASS_NAMES, build_transform, load_model, predict, predict_batch
 
 
 @pytest.fixture
@@ -76,3 +76,59 @@ def test_predict_rejects_non_image_input():
 
     with pytest.raises(TypeError, match="Expected a PIL.Image"):
         predict(model, transform, "not-an-image", device)
+
+
+def test_predict_batch_returns_one_result_per_image(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+    images = [dummy_image, Image.new("L", (100, 100)), Image.new("RGBA", (50, 80))]
+
+    results = predict_batch(model, transform, images, device)
+
+    assert len(results) == len(images)
+    for result in results:
+        assert set(result.keys()) == set(CLASS_NAMES)
+        assert sum(result.values()) == pytest.approx(1.0, abs=1e-2)
+
+
+def test_predict_batch_matches_single_predict(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+    other_image = Image.new("RGB", (64, 64), color=(10, 200, 30))
+
+    batch_results = predict_batch(model, transform, [dummy_image, other_image], device)
+    single_results = [
+        predict(model, transform, dummy_image, device),
+        predict(model, transform, other_image, device),
+    ]
+
+    assert batch_results == single_results
+
+
+def test_predict_batch_rejects_empty_list():
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+
+    with pytest.raises(ValueError, match="No images provided"):
+        predict_batch(model, transform, [], device)
+
+
+def test_predict_batch_rejects_none_in_list(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+
+    with pytest.raises(ValueError, match="No image provided"):
+        predict_batch(model, transform, [dummy_image, None], device)
+
+
+def test_predict_batch_rejects_non_image_in_list(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+
+    with pytest.raises(TypeError, match="Expected a PIL.Image"):
+        predict_batch(model, transform, [dummy_image, 42], device)

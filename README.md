@@ -88,6 +88,23 @@ python app.py
 randomly-initialized model and prints a warning, so the UI still runs for local development,
 but predictions are meaningless until you train or download real weights.
 
+### Scripting against the model directly
+
+`app.py` only exposes single-image inference through the Gradio UI, but `inference.py` can be
+imported directly, including `predict_batch()` for classifying many images in one forward pass
+instead of reloading/re-running the model per image:
+
+```python
+import torch
+from inference import build_transform, load_model, predict_batch
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+model = load_model(device=device)
+transform = build_transform()
+results = predict_batch(model, transform, [image1, image2, image3], device)
+# -> [{"FAKE": 0.02, "REAL": 0.98}, {"FAKE": 0.91, "REAL": 0.09}, ...]
+```
+
 ### Getting weights without training
 
 This repo doesn't publish a pretrained checkpoint yet (no GitHub Release exists). Once one

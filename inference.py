@@ -58,16 +58,40 @@ def predict(model: torch.nn.Module, transform: transforms.Compose, image, device
     (grayscale, RGBA, palette, ...) are converted to RGB, since the model
     and Normalize([0.5]*3, [0.5]*3) both require exactly 3 channels.
     """
-    if image is None:
-        raise ValueError("No image provided")
-    if not isinstance(image, Image.Image):
-        raise TypeError(f"Expected a PIL.Image, got {type(image).__name__}")
+    return predict_batch(model, transform, [image], device)[0]
 
-    if image.mode != "RGB":
-        image = image.convert("RGB")
 
-    img = transform(image).unsqueeze(0).to(device)
+def predict_batch(model: torch.nn.Module, transform: transforms.Compose, images: list, device: torch.device) -> list:
+    """Run inference on a list of PIL images in a single forward pass.
+
+    Stacking the images into one batch avoids reloading/re-running the
+    model once per image, which matters for anyone scripting against this
+    module with more than a handful of images. Validation and RGB
+    conversion are the same as predict() applies to a single image; any
+    invalid entry raises before the (possibly expensive) forward pass
+    runs, with the same ValueError/TypeError types predict() raises.
+    """
+    if not images:
+        raise ValueError("No images provided")
+
+    tensors = []
+    for image in images:
+        if image is None:
+            raise ValueError("No image provided")
+        if not isinstance(image, Image.Image):
+            raise TypeError(f"Expected a PIL.Image, got {type(image).__name__}")
+
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+
+        tensors.append(transform(image))
+
+    batch = torch.stack(tensors).to(device)
     with torch.no_grad():
-        logits = model(img)
-        probs = torch.softmax(logits, dim=1)[0]
-    return {name: round(probs[i].item(), 3) for i, name in enumerate(CLASS_NAMES)}
+        logits = model(batch)
+        probs = torch.softmax(logits, dim=1)
+
+    return [
+        {name: round(probs[i][j].item(), 3) for j, name in enumerate(CLASS_NAMES)}
+        for i in range(len(images))
+    ]
