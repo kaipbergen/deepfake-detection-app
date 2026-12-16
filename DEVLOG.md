@@ -1,5 +1,45 @@
 # Dev Log
 
+## 2026-12-16
+
+- **Feature:** `inference.predict_batch()` had no limit on how many images it
+  would stack into a single forward pass — the "ideas for next time" item
+  from the 2026-12-12 entry below. Added a `MAX_BATCH_SIZE` constant
+  (default 32, overridable via `DEEPGUARD_MAX_BATCH_SIZE` or a
+  `max_batch_size` argument) and a clear `ValueError` for oversized
+  batches, raised before any tensor is built. `app.py`'s `classify_batch`
+  already catches `ValueError`, so the Batch tab gets this for free.
+  3 new pytest cases; documented in the README.
+- **Fix:** `app.py`'s `classify_batch` only caught `ValueError`/`TypeError`
+  from `predict_batch`, but `Image.open(path)` on an unreadable, corrupt,
+  or truncated upload raises `OSError` (`UnidentifiedImageError` is a
+  subclass) — confirmed locally with both a garbage-bytes file and a
+  JPEG truncated mid-file. Gradio's `file_types=["image"]` filter on the
+  Batch tab is a client-side hint only, so a user could still trigger
+  this and get a raw stack trace instead of a clean error toast. Now
+  caught and surfaced as a `gr.Error`. Added `tests/test_app.py` (new
+  file — `app.py` previously had no automated tests, only the manual
+  `gradio_client` smoke test mentioned in the 2026-12-12 entry), covering
+  the empty-list, unreadable-file, truncated-file, and happy-path cases.
+- Verified with the real `pytest` suite and `ruff`: `python3.12` venv,
+  `pip install -r requirements-dev.txt`, `ruff check .` (clean) and
+  `pytest -v` — 31/31 pass (27 existing + 1 limit-rejection + 1
+  exactly-at-limit + 1 custom-limit + 4 in the new `test_app.py`, net of
+  the 3 existing counted once).
+
+### Ideas for next time
+
+- Rotate the leaked Kaggle key (still not done) and decide whether to
+  scrub it from git history.
+- Once a trained checkpoint exists, publish it as a GitHub Release asset
+  and document the exact `--url`/`--sha256` in the README.
+- `app.py`'s single-image tab (`classify`) goes through Gradio's own
+  `gr.Image` component, which always hands `predict()` an already-decoded
+  `PIL.Image` or `None` — so the `OSError`-from-`Image.open()` issue fixed
+  today for the Batch tab can't happen there. Worth a quick grep for other
+  places a raw file path reaches `Image.open()` directly if new upload
+  paths are added later.
+
 ## 2026-12-12
 
 - **Feature:** added `inference.predict_batch()`, picking up the "batch

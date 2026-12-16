@@ -29,6 +29,12 @@ def classify_batch(file_paths):
         results = predict_batch(model, transform, images, device)
     except (ValueError, TypeError) as exc:
         raise gr.Error(str(exc))
+    except OSError as exc:
+        # Image.open() raises OSError (including the UnidentifiedImageError
+        # subclass) for unreadable/corrupt/truncated files, which gr.Files'
+        # file_types=["image"] filter only discourages client-side, not
+        # prevents — surface it as a clean error instead of a stack trace.
+        raise gr.Error(f"Could not read one of the uploaded files: {exc}")
     return [
         {"file": os.path.basename(path), **result}
         for path, result in zip(file_paths, results)
