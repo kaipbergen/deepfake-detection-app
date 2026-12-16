@@ -4,7 +4,7 @@ import pytest
 import torch
 from PIL import Image
 
-from inference import CLASS_NAMES, build_transform, load_model, predict, predict_batch
+from inference import CLASS_NAMES, MAX_BATCH_SIZE, build_transform, load_model, predict, predict_batch
 
 
 @pytest.fixture
@@ -132,3 +132,34 @@ def test_predict_batch_rejects_non_image_in_list(dummy_image):
 
     with pytest.raises(TypeError, match="Expected a PIL.Image"):
         predict_batch(model, transform, [dummy_image, 42], device)
+
+
+def test_predict_batch_rejects_batch_over_default_limit(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+    images = [dummy_image] * (MAX_BATCH_SIZE + 1)
+
+    with pytest.raises(ValueError, match="exceeds the maximum"):
+        predict_batch(model, transform, images, device)
+
+
+def test_predict_batch_allows_exactly_the_default_limit(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+    images = [dummy_image] * MAX_BATCH_SIZE
+
+    results = predict_batch(model, transform, images, device)
+
+    assert len(results) == MAX_BATCH_SIZE
+
+
+def test_predict_batch_respects_custom_max_batch_size(dummy_image):
+    device = torch.device("cpu")
+    model = load_model(weights_path="does-not-exist.pth", device=device)
+    transform = build_transform()
+    images = [dummy_image, dummy_image, dummy_image]
+
+    with pytest.raises(ValueError, match="exceeds the maximum of 2"):
+        predict_batch(model, transform, images, device, max_batch_size=2)

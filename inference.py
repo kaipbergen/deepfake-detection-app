@@ -17,6 +17,12 @@ CLASS_NAMES = ["FAKE", "REAL"]
 
 DEFAULT_WEIGHTS_PATH = os.environ.get("DEEPGUARD_WEIGHTS", "best_deepguard_vit.pth")
 
+# predict_batch() stacks every image into one tensor before the forward pass,
+# so an unbounded list (e.g. a script hammering app.py's Batch tab with
+# hundreds of large images in one request) would build one huge tensor in
+# memory. Override with the DEEPGUARD_MAX_BATCH_SIZE env var if needed.
+MAX_BATCH_SIZE = int(os.environ.get("DEEPGUARD_MAX_BATCH_SIZE", "32"))
+
 
 def build_transform() -> transforms.Compose:
     return transforms.Compose([
@@ -61,7 +67,13 @@ def predict(model: torch.nn.Module, transform: transforms.Compose, image, device
     return predict_batch(model, transform, [image], device)[0]
 
 
-def predict_batch(model: torch.nn.Module, transform: transforms.Compose, images: list, device: torch.device) -> list:
+def predict_batch(
+    model: torch.nn.Module,
+    transform: transforms.Compose,
+    images: list,
+    device: torch.device,
+    max_batch_size: int = MAX_BATCH_SIZE,
+) -> list:
     """Run inference on a list of PIL images in a single forward pass.
 
     Stacking the images into one batch avoids reloading/re-running the
@@ -70,9 +82,18 @@ def predict_batch(model: torch.nn.Module, transform: transforms.Compose, images:
     conversion are the same as predict() applies to a single image; any
     invalid entry raises before the (possibly expensive) forward pass
     runs, with the same ValueError/TypeError types predict() raises.
+
+    Rejects more than max_batch_size images with a ValueError rather than
+    silently building one oversized tensor in memory; callers that need to
+    process more should chunk the list themselves.
     """
     if not images:
         raise ValueError("No images provided")
+    if len(images) > max_batch_size:
+        raise ValueError(
+            f"Batch of {len(images)} images exceeds the maximum of {max_batch_size}; "
+            "split the request into smaller batches."
+        )
 
     tensors = []
     for image in images:

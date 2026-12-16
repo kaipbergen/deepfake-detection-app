@@ -90,7 +90,9 @@ but predictions are meaningless until you train or download real weights.
 
 The UI has two tabs: **Single image** for one-off classification, and **Batch** to upload
 several images at once and classify them all in a single forward pass (see
-`inference.predict_batch`), returning a per-file breakdown.
+`inference.predict_batch`), returning a per-file breakdown. Batches are capped at 32 images
+(override with the `DEEPGUARD_MAX_BATCH_SIZE` environment variable) so a single request can't
+build an unbounded tensor in memory; larger jobs should be split into multiple batches.
 
 ### Scripting against the model directly
 
@@ -108,6 +110,9 @@ transform = build_transform()
 results = predict_batch(model, transform, [image1, image2, image3], device)
 # -> [{"FAKE": 0.02, "REAL": 0.98}, {"FAKE": 0.91, "REAL": 0.09}, ...]
 ```
+
+`predict_batch()` raises `ValueError` for batches larger than `inference.MAX_BATCH_SIZE`
+(32 by default, or the `max_batch_size` argument) — split larger jobs into multiple calls.
 
 ### Getting weights without training
 
